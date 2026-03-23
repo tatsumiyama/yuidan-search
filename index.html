@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>結壇 引き取り日時検索</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background: #fff;
+      color: #333;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .logo {
+      height: 80px;
+      max-width: 100%;
+      object-fit: contain;
+      margin-bottom: 12px;
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .logo-fallback {
+      font-size: 24px;
+      font-weight: 700;
+      color: #0066cc;
+      margin-bottom: 12px;
+      letter-spacing: 0.05em;
+    }
+
+    .page-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #222;
+      margin-bottom: 8px;
+      letter-spacing: 0.03em;
+    }
+
+    .page-desc {
+      font-size: 14px;
+      color: #555;
+      line-height: 1.6;
+    }
+
+    /* Notice banner */
+    .notice {
+      background: #fff8e1;
+      border-left: 4px solid #f9a825;
+      border-radius: 4px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #555;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    /* Search card */
+    .search-card {
+      background: #fff;
+      border: 1px solid #dde3ef;
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    .input-instruction {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .input-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+      white-space: nowrap;
+    }
+
+    .zip-input {
+      flex: 1;
+      min-width: 160px;
+      max-width: 220px;
+      padding: 10px 14px;
+      font-size: 18px;
+      font-family: inherit;
+      border: 2px solid #b0c4de;
+      border-radius: 6px;
+      outline: none;
+      letter-spacing: 0.08em;
+      transition: border-color 0.2s;
+      color: #333;
+    }
+
+    .zip-input:focus {
+      border-color: #0066cc;
+    }
+
+    .zip-input::placeholder {
+      color: #aaa;
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+
+    .btn-clear {
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      background: #0066cc;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-clear:hover {
+      background: #0052a3;
+    }
+
+    .btn-clear:active {
+      background: #003d7a;
+    }
+
+    .complete-text {
+      font-size: 13px;
+      color: #888;
+    }
+
+    /* Status messages */
+    .status {
+      margin-top: 14px;
+      font-size: 14px;
+      min-height: 20px;
+    }
+
+    .status.loading {
+      color: #0066cc;
+    }
+
+    .status.error {
+      color: #cc0000;
+      font-weight: 500;
+    }
+
+    /* Results panel */
+    .results-panel {
+      background: #f0f5ff;
+      border: 1px solid #c5d8f5;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin-top: 16px;
+      display: none;
+    }
+
+    .results-panel.visible {
+      display: block;
+    }
+
+    .result-address {
+      font-size: 16px;
+      font-weight: 600;
+      color: #222;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .result-address .zip-display {
+      color: #0066cc;
+      margin-right: 4px;
+    }
+
+    .result-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14px;
+    }
+
+    .result-table tr {
+      border-bottom: 1px solid #d5e5f8;
+    }
+
+    .result-table tr:last-child {
+      border-bottom: none;
+    }
+
+    .result-table th {
+      text-align: left;
+      font-size: 13px;
+      font-weight: 600;
+      color: #555;
+      padding: 8px 12px 8px 0;
+      width: 130px;
+      white-space: nowrap;
+    }
+
+    .result-table td {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1a1a1a;
+      padding: 8px 0;
+    }
+
+    .result-note {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #c5d8f5;
+      border-top-color: #0066cc;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    /* Mobile adjustments */
+    @media (max-width: 480px) {
+      .search-card {
+        padding: 18px 16px;
+      }
+
+      .zip-input {
+        font-size: 16px;
+        max-width: 100%;
+      }
+
+      .input-row {
+        gap: 8px;
+      }
+
+      .result-table th {
+        width: 110px;
+        font-size: 12px;
+      }
+
+      .result-table td {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <img
+        src="logo.png"
+        alt="結壇ロゴ"
+        class="logo"
+        onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block';"
+      >
+      <div id="logoFallback" class="logo-fallback" style="display:none;">結壇</div>
+      <h1 class="page-title">引き取り日時検索</h1>
+      <p class="page-desc">郵便番号で「引取可能曜日／時間帯指定」を検索できます。</p>
+    </div>
+
+    <!-- Seasonal notice (auto-shown 3/1〜4/30 only) -->
+    <div class="notice" id="seasonalNotice" style="display:none;">
+      3/1〜4/30まで繁忙期のため、ご希望頂いた日時がお受けできない場合がございます。その際は別途ご連絡いたします。
+    </div>
+
+    <!-- Search card -->
+    <div class="search-card">
+      <p class="input-instruction">
+        7桁（1500001）または ハイフン付き 150-0001 を入力してください。
+      </p>
+      <div class="input-row">
+        <label class="input-label" for="zipInput">郵便番号：</label>
+        <input
+          type="text"
+          id="zipInput"
+          class="zip-input"
+          placeholder="例：150-0001"
+          maxlength="8"
+          inputmode="tel"
+          autocomplete="postal-code"
+        >
+        <button class="btn-clear" id="btnClear">クリア</button>
+        <button type="button" class="complete-text" id="btnComplete" style="background:none;border:none;cursor:pointer;font:inherit;">完了</button>
+      </div>
+      <div class="status" id="statusMsg"></div>
+
+      <!-- Results panel -->
+      <div class="results-panel" id="resultsPanel">
+        <div class="result-address" id="resultAddress"></div>
+        <table class="result-table">
+          <tr>
+            <th>引取可能曜日</th>
+            <td id="resultPickupDays"></td>
+          </tr>
+          <tr>
+            <th>時間帯指定</th>
+            <td id="resultTimeSpec"></td>
+          </tr>
+        </table>
+        <p class="result-note">※詳しくはアートセッティングデリバリーまでお問合わせください</p>
+      </div>
+    </div>
+
+    <div class="footer">&copy; 結壇</div>
+  </div>
+
+  <script>
+    // ─── Data & State ───────────────────────────────────────────────
+    let areaData = [];
+    let debounceTimer = null;
+    let dataLoaded = false;
+    let dataLoadPromise = null;
+
+    const SHEETS_URL = 'https://docs.google.com/spreadsheets/d/1jHlLjU63a_AHHh4Shtj672cBwYmbLtKq/gviz/tq?tqx=out:csv&gid=1550305955';
+
+    // ─── CSV Parser ─────────────────────────────────────────────────
+    function parseCSV(text) {
+      const lines = text.trim().split('\n');
+      if (lines.length < 2) return [];
+      const records = [];
+      // Detect format from header: Google Sheets gviz has 26+ columns
+      const headerCols = splitCSVLine(lines[0]).map(c => c.replace(/^"|"$/g, '').trim());
+      const isGviz = headerCols.length >= 10;
+      // gviz columns: [0]=empty, [1]=No, [2]=pref, [3]=city, [4]=company,
+      //               [5]=bizDaysBefore, [6]=timeSpecBefore,
+      //               [7]=bizDaysAfter, [8]=pickupDays, [9]=timeSpecAfter
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]);
+        const clean = cols.map(c => c.replace(/^"|"$/g, '').trim());
+        let pref, city, bizDays, pickupDays, timeSpec;
+        if (isGviz) {
+          if (clean.length < 10 || !clean[2] || !clean[3]) continue;
+          pref = clean[2]; city = clean[3];
+          bizDays = clean[7]; pickupDays = clean[8]; timeSpec = clean[9];
+        } else {
+          if (clean.length < 5 || !clean[0] || !clean[1]) continue;
+          pref = clean[0]; city = clean[1];
+          bizDays = clean[2]; pickupDays = clean[3]; timeSpec = clean[4];
+        }
+        records.push({ pref, city, bizDays, pickupDays, timeSpec });
+      }
+      return records;
+    }
+
+    function splitCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current);
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current);
+      return result;
+    }
+
+    // ─── Load Data ──────────────────────────────────────────────────
+    async function loadData() {
+      // Try Google Sheets first
+      try {
+        const res = await fetch(SHEETS_URL, { cache: 'no-cache' });
+        if (res.ok) {
+          const text = await res.text();
+          const parsed = parseCSV(text);
+          if (parsed.length > 0) {
+            areaData = parsed;
+            console.log(`Loaded ${areaData.length} records from Google Sheets`);
+            dataLoaded = true;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Google Sheets fetch failed, falling back to data.json', e);
+      }
+
+      // Fallback to data.json
+      try {
+        const res = await fetch('data.json');
+        if (res.ok) {
+          areaData = await res.json();
+          console.log(`Loaded ${areaData.length} records from data.json`);
+        }
+      } catch (e) {
+        console.error('Failed to load data.json', e);
+      }
+      dataLoaded = true;
+    }
+
+    // ─── Matching Logic ─────────────────────────────────────────────
+    /**
+     * Strip parenthetical notes like "美祢市（秋吉町以外）" → "美祢市"
+     */
+    function stripNote(city) {
+      return city.replace(/[（(].*$/, '').trim();
+    }
+
+    /**
+     * Check if a data entry has an exclusion note (e.g. "美祢市（秋吉町以外）")
+     * and whether the API city falls into the excluded area.
+     */
+    function isExcluded(dataCity, apiCity) {
+      const m = dataCity.match(/[（(](.+?)以外[）)]/);
+      if (!m) return false;
+      return apiCity.includes(m[1]);
+    }
+
+    function findArea(pref, city) {
+      const normalizedCity = city.trim();
+
+      // Pass 1: exact match on raw city string
+      let match = areaData.find(r =>
+        r.pref === pref && r.city === normalizedCity
+      );
+      if (match) return match;
+
+      // Pass 2: prefix match (handle郡 / 区 suffixes etc.)
+      // Skip entries where the API city falls in an excluded zone
+      match = areaData.find(r => {
+        if (r.pref !== pref) return false;
+        if (isExcluded(r.city, normalizedCity)) return false;
+        const base = stripNote(r.city);
+        return base === normalizedCity ||
+               normalizedCity.startsWith(base) ||
+               base.startsWith(normalizedCity);
+      });
+      if (match) return match;
+
+      // Pass 3: match after stripping notes from both sides
+      match = areaData.find(r => {
+        if (r.pref !== pref) return false;
+        if (isExcluded(r.city, normalizedCity)) return false;
+        const base = stripNote(r.city);
+        const apiBase = stripNote(normalizedCity);
+        return base === apiBase ||
+               apiBase.startsWith(base) ||
+               base.startsWith(apiBase);
+      });
+      return match || null;
+    }
+
+    // ─── Format helpers ─────────────────────────────────────────────
+    function formatZip(raw) {
+      const digits = raw.replace(/-/g, '');
+      if (digits.length === 7) return digits.slice(0, 3) + '-' + digits.slice(3);
+      return raw;
+    }
+
+    function sanitizeZip(value) {
+      return value.replace(/[^0-9\-]/g, '');
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ─── UI helpers ─────────────────────────────────────────────────
+    const zipInput   = document.getElementById('zipInput');
+    const btnClear   = document.getElementById('btnClear');
+    const statusMsg  = document.getElementById('statusMsg');
+    const resultsPanel = document.getElementById('resultsPanel');
+    const resultAddress  = document.getElementById('resultAddress');
+    const resultPickupDays = document.getElementById('resultPickupDays');
+    const resultTimeSpec   = document.getElementById('resultTimeSpec');
+
+    function showLoading() {
+      statusMsg.className = 'status loading';
+      statusMsg.innerHTML = '<span class="spinner"></span>検索中...';
+      resultsPanel.classList.remove('visible');
+    }
+
+    function showError(msg) {
+      statusMsg.className = 'status error';
+      statusMsg.textContent = msg;
+      resultsPanel.classList.remove('visible');
+    }
+
+    function showResults(zip, address1, address2, address3, area) {
+      statusMsg.className = 'status';
+      statusMsg.textContent = '';
+
+      const town = address3 || '';
+      resultAddress.innerHTML =
+        `<span class="zip-display">〒${formatZip(zip)}</span>` +
+        `：${escapeHtml(address1)}${escapeHtml(address2)}${escapeHtml(town)}`;
+
+      resultPickupDays.textContent = area.pickupDays;
+      resultTimeSpec.textContent   = area.timeSpec;
+
+      resultsPanel.classList.add('visible');
+    }
+
+    function showNotCovered() {
+      statusMsg.className = 'status error';
+      statusMsg.textContent = '対象外エリアです。お手数ですが、お電話にてお問い合わせください。';
+      resultsPanel.classList.remove('visible');
+    }
+
+    function clearAll() {
+      zipInput.value = '';
+      statusMsg.className = 'status';
+      statusMsg.textContent = '';
+      resultsPanel.classList.remove('visible');
+      zipInput.focus();
+    }
+
+    // ─── Core Search ────────────────────────────────────────────────
+    async function doSearch(rawZip) {
+      const digits = rawZip.replace(/-/g, '');
+      if (digits.length !== 7) {
+        showError('7桁の郵便番号を入力してください。');
+        return;
+      }
+      if (!dataLoaded) {
+        showLoading();
+        await dataLoadPromise;
+      }
+      if (areaData.length === 0) {
+        showError('データの読み込みに失敗しました。ページを再読み込みしてください。');
+        return;
+      }
+
+      showLoading();
+
+      let apiData;
+      try {
+        const res = await fetch(
+          `https://zipcloud.ibsnet.co.jp/api/search?zipcode=${digits}`
+        );
+        apiData = await res.json();
+      } catch (e) {
+        showError('ネットワークエラーが発生しました。接続を確認してください。');
+        return;
+      }
+
+      if (!apiData || apiData.status !== 200 || !apiData.results) {
+        showError('郵便番号が見つかりませんでした。番号をご確認ください。');
+        return;
+      }
+
+      const result = apiData.results[0];
+      const pref   = result.address1 || '';
+      const city   = result.address2 || '';
+      const town   = result.address3 || '';
+
+      const area = findArea(pref, city);
+      if (!area) {
+        showNotCovered();
+        return;
+      }
+
+      showResults(digits, pref, city, town, area);
+    }
+
+    // ─── Event Handlers ─────────────────────────────────────────────
+    zipInput.addEventListener('input', () => {
+      // Sanitize: allow only digits and hyphen
+      const sanitized = sanitizeZip(zipInput.value);
+      if (zipInput.value !== sanitized) zipInput.value = sanitized;
+
+      const digits = sanitized.replace(/-/g, '');
+
+      // Hide results if input is cleared
+      if (digits.length === 0) {
+        statusMsg.className = 'status';
+        statusMsg.textContent = '';
+        resultsPanel.classList.remove('visible');
+        return;
+      }
+
+      // Auto-search when exactly 7 digits are entered
+      clearTimeout(debounceTimer);
+      if (digits.length === 7) {
+        debounceTimer = setTimeout(() => doSearch(sanitized), 250);
+      }
+    });
+
+    zipInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        clearTimeout(debounceTimer);
+        doSearch(zipInput.value);
+      }
+    });
+
+    btnClear.addEventListener('click', clearAll);
+
+    document.getElementById('btnComplete').addEventListener('click', () => {
+      clearTimeout(debounceTimer);
+      doSearch(zipInput.value);
+    });
+
+    // ─── Seasonal Notice (3/1 ~ 4/30 only) ─────────────────────────
+    function updateSeasonalNotice() {
+      const now = new Date();
+      const month = now.getMonth() + 1; // 1-based
+      const show = (month === 3) || (month === 4);
+      document.getElementById('seasonalNotice').style.display = show ? 'block' : 'none';
+    }
+
+    // ─── Init ────────────────────────────────────────────────────────
+    updateSeasonalNotice();
+    dataLoadPromise = loadData();
+  </script>
+</body>
+</html>

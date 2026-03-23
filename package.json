@@ -1,0 +1,9 @@
+{
+  "name": "yuidan-search",
+  "version": "1.0.0",
+  "description": "結壇 引き取り日時検索",
+  "private": true,
+  "scripts": {
+    "start": "npx serve ."
+  }
+}
