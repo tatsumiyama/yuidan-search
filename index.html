@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>結壇 引き取り日時検索</title>
-  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -339,7 +340,7 @@
             <td id="resultTimeSpec"></td>
           </tr>
         </table>
-        <p class="result-note">※詳しくはアートセッティングデリバリーまでお問合わせください</p>
+        <p class="result-note">ご不明な点がございましたら結壇までお問い合わせください</p>
       </div>
     </div>
 
@@ -545,7 +546,7 @@
 
     function showNotCovered() {
       statusMsg.className = 'status error';
-      statusMsg.textContent = '対象外エリアです。お手数ですが、お電話にてお問い合わせください。';
+      statusMsg.textContent = '対象外エリアです。ご不明な点がございましたら結壇までお問い合わせください。';
       resultsPanel.classList.remove('visible');
     }
 
